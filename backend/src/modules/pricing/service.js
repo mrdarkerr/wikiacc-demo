@@ -26,13 +26,14 @@ export async function quoteProduct(prisma, product, quantity = 1) {
   return { ...calculatePrice(product, rate.rateToman, quantity), exchangeRate: rate };
 }
 export function adminProduct(product, rate) {
-  return { ...product, pricing: { ...calculatePrice(product, rate.rateToman), exchangeRate: rate } };
+  return { ...product, purchaseLinks: (product.purchaseLinks ?? []).map(({ title, url }) => ({ title, url })), pricing: { ...calculatePrice(product, rate.rateToman), exchangeRate: rate } };
 }
 const pick = (value, keys) => value && Object.fromEntries(keys.filter((key) => value[key] !== undefined).map((key) => [key, value[key]]));
 export function publicProduct(product, sellingPrice) {
   if (!product) return product;
   const result = pick(product, ["id", "categoryId", "deliveryPoolId", "slug", "title", "description", "type", "isActive", "archivedAt", "sortOrder", "createdAt", "updatedAt"]);
   result.price = sellingPrice;
+  result.purchaseLinks = (product.purchaseLinks ?? []).map(({ title, url }) => ({ title, url }));
   if (product.type === "SUPERIP_WALLET") result.superipMinAmount = product.superipMinAmount ?? 1000;
   if (product.category !== undefined) result.category = pick(product.category, ["id", "slug", "title", "description", "isActive", "sortOrder"]);
   if (product.deliveryPool !== undefined) result.deliveryPool = pick(product.deliveryPool, ["id", "slug", "title", "description", "_count"]);

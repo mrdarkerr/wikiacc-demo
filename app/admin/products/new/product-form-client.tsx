@@ -27,6 +27,8 @@ import { Select } from "@/components/ui/select";
 import { api, ApiError } from "@/lib/api";
 import { profitInput, pricingError } from "@/lib/pricing";
 import { usePricingPreview } from "@/lib/use-pricing";
+import { ProductPurchaseLinksEditor } from "@/components/admin/product-purchase-links-editor";
+import { purchaseLinksSchema } from "@/backend/src/modules/catalog/purchase-links.js";
 import { ProductPricingSection } from "@/components/admin/product-pricing-section";
 import { cn } from "@/lib/utils";
 import type {
@@ -36,6 +38,7 @@ import type {
   AdminProduct as Product,
   PriceCurrency,
   ProductCategory,
+  ProductPurchaseLink,
   ProductField,
   ProductType,
   ShareBoxCategory,
@@ -235,6 +238,7 @@ export function AdminProductFormClient() {
   const [featureDrafts, setFeatureDrafts] = useState<FeatureDraft[]>([
     createFeatureDraft(),
   ]);
+  const [purchaseLinks, setPurchaseLinks] = useState<ProductPurchaseLink[]>([]);
   const [editingProductId, setEditingProductId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -248,12 +252,14 @@ export function AdminProductFormClient() {
     setProductForm(initialProductForm);
     setFieldDrafts([createFieldDraft()]);
     setFeatureDrafts([createFeatureDraft()]);
+    setPurchaseLinks([]);
     setEditingProductId("");
     setSavedShareBoxCategory(null);
   }
 
   function populateProduct(product: Product) {
     setEditingProductId(product.id);
+    setPurchaseLinks(product.purchaseLinks ?? []);
     setProductForm({
       superipMinAmount: String(product.superipMinAmount ?? 1000),
       categoryId: product.category?.id ?? "",
@@ -435,7 +441,14 @@ export function AdminProductFormClient() {
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || loading) return;
+    const parsedLinks = purchaseLinksSchema.safeParse(purchaseLinks);
+    if (!parsedLinks.success) {
+      const issue = parsedLinks.error.issues[0];
+      const index = typeof issue.path[0] === "number" ? issue.path[0] + 1 : null;
+      setError(index ? `عنوان و لینک دکمه ${index} را بررسی کنید؛ عنوان الزامی و لینک باید کامل و با http:// یا https:// باشد.` : "تعداد دکمه‌ها بیش از حد مجاز است.");
+      return;
+    }
     if (isWalletCredit && !walletCreditInput("minimum", productForm.superipMinAmount)) {
       setError("حداقل مبلغ باید عدد صحیح بین ۱٬۰۰۰ تا ۲۰۰٬۰۰۰٬۰۰۰ تومان باشد.");
       return;
@@ -509,6 +522,7 @@ export function AdminProductFormClient() {
         categoryId: optionalText(productForm.categoryId),
         description: optionalText(productForm.description),
         features,
+        purchaseLinks: parsedLinks.data,
         isActive: productForm.isActive,
         priceCurrency: preview.input.priceCurrency,
         basePrice: preview.input.basePrice,
@@ -932,6 +946,8 @@ export function AdminProductFormClient() {
             ))}
           </div>
         </AdminSection>
+
+        {!loading && <ProductPurchaseLinksEditor value={purchaseLinks} onChange={setPurchaseLinks} disabled={saving} />}
 
         {isCustomForm ? (
           <AdminSection

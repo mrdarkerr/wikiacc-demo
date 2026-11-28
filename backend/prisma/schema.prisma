@@ -147,6 +147,7 @@ model Product {
   deliveryPool   DeliveryPool?    @relation(fields: [deliveryPoolId], references: [id], onDelete: SetNull)
   fields         ProductField[]
   features       ProductFeature[]
+  purchaseLinks  ProductPurchaseLink[]
   orderItems     OrderItem[]
   slug           String           @unique
   title          String
@@ -167,6 +168,17 @@ model Product {
   updatedAt      DateTime         @updatedAt
 
   @@index([type, isActive, archivedAt, sortOrder])
+}
+
+model ProductPurchaseLink {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title     String
+  url       String
+  sortOrder Int
+
+  @@unique([productId, sortOrder])
 }
 
 model ProductFeature {

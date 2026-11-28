@@ -1,3 +1,4 @@
+import { catalogContracts } from "../catalog/contract.js";
 import { prepareProductPricing, adminProduct } from "../pricing/service.js";
 import { calculatePrice } from "../pricing/calculator.js";
 import { getEffectiveRate } from "../exchange-rates/service.js";
@@ -283,11 +284,12 @@ export async function adminRoutes(app, options) {
     return ok(reply, { categories });
   });
 
-  app.get("/products", async (request, reply) => {
+  app.get("/products", catalogContracts.adminList, async (request, reply) => {
     const products = await app.prisma.product.findMany({
       include: {
         category: true,
         deliveryPool: true,
+        purchaseLinks: { orderBy: { sortOrder: "asc" } },
         features: { orderBy: { sortOrder: "asc" } },
         fields: { orderBy: { sortOrder: "asc" } },
         _count: { select: { orderItems: true } },
@@ -298,7 +300,7 @@ export async function adminRoutes(app, options) {
     return ok(reply, { products: products.map((product) => adminProduct(product, rate)) });
   });
 
-  app.post("/products", async (request, reply) => {
+  app.post("/products", catalogContracts.create, async (request, reply) => {
     const input = parse(createProductSchema, request.body);
     validateProductInput(input);
     const pricingData = prepareProductPricing(input);
@@ -327,6 +329,7 @@ export async function adminRoutes(app, options) {
         deliveryPoolId: input.deliveryPoolId,
         isActive: input.isActive,
         sortOrder: input.sortOrder,
+        purchaseLinks: { create: input.purchaseLinks.map((link, sortOrder) => ({ ...link, sortOrder })) },
         features: input.features.length
           ? { create: input.features }
           : undefined,
@@ -337,6 +340,7 @@ export async function adminRoutes(app, options) {
       },
       include: {
         fields: true,
+        purchaseLinks: { orderBy: { sortOrder: "asc" } },
         features: { orderBy: { sortOrder: "asc" } },
         category: true,
         deliveryPool: true,
@@ -346,7 +350,7 @@ export async function adminRoutes(app, options) {
     return created(reply, { product: adminProduct(product, pricingRate) });
   });
 
-  app.patch("/products/:id", async (request, reply) => {
+  app.patch("/products/:id", catalogContracts.update, async (request, reply) => {
     const params = parse(idParamsSchema, request.params);
     const input = parse(updateProductSchema, request.body);
     const current = await findProductOrThrow(app.prisma, params.id);
@@ -422,6 +426,10 @@ export async function adminRoutes(app, options) {
           deliveryPoolId: input.deliveryPoolId,
           isActive: input.isActive,
           sortOrder: input.sortOrder,
+          purchaseLinks: input.purchaseLinks === undefined ? undefined : {
+            deleteMany: {},
+            create: input.purchaseLinks.map((link, sortOrder) => ({ ...link, sortOrder })),
+          },
           features:
             input.features && input.features.length
               ? { create: input.features }
@@ -433,6 +441,7 @@ export async function adminRoutes(app, options) {
         },
         include: {
           fields: true,
+          purchaseLinks: { orderBy: { sortOrder: "asc" } },
           features: { orderBy: { sortOrder: "asc" } },
           category: true,
           deliveryPool: true,
@@ -467,6 +476,7 @@ export async function adminRoutes(app, options) {
         include: {
           category: true,
           deliveryPool: true,
+          purchaseLinks: { orderBy: { sortOrder: "asc" }, select: { title: true, url: true } },
           features: { orderBy: { sortOrder: "asc" } },
           fields: { orderBy: { sortOrder: "asc" } },
           _count: { select: { orderItems: true } },

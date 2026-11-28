@@ -1,3 +1,9 @@
+import type { z } from "zod";
+import type { createProductSchema, updateProductSchema } from "../backend/src/modules/catalog/schemas.js";
+import type { purchaseLinkSchema } from "../backend/src/modules/catalog/purchase-links.js";
+
+export type ProductPurchaseLink = z.infer<typeof purchaseLinkSchema>;
+
 export type AdminTelegramSettings = {
   enabled: boolean;
   baseUrl: string;
@@ -262,6 +268,8 @@ export type Product = {
   category?: ProductCategory | null;
   deliveryPool?: DeliveryPoolSummary | null;
 
+  // Optional only for rolling deployment compatibility; new APIs return an array.
+  purchaseLinks?: ProductPurchaseLink[];
   features: ProductFeature[];
   fields: ProductField[];
   _count?: {
@@ -642,26 +650,9 @@ export type CreateAdminProductFeatureRequest = {
   sortOrder?: number;
 };
 
-export type CreateAdminProductRequest = {
-  slug: string;
-  title: string;
-  description?: string;
-  type: ProductType;
-  price?: number; // Legacy TOMAN-only API input. Dynamic forms send basePrice instead.
-  priceCurrency?: PriceCurrency;
-  basePrice?: string;
-  profit?: string;
-  superipMinAmount?: number;
-  categoryId?: string;
-  deliveryPoolId?: string;
-  shareboxCategoryId?: string | null;
-  isActive?: boolean;
-  sortOrder?: number;
-  features?: CreateAdminProductFeatureRequest[];
-  fields?: CreateAdminProductFieldRequest[];
-};
-
-export type UpdateAdminProductRequest = Partial<CreateAdminProductRequest>;
+// Request types are inferred from the backend runtime contract (no duplicate DTO).
+export type CreateAdminProductRequest = z.input<typeof createProductSchema>;
+export type UpdateAdminProductRequest = z.input<typeof updateProductSchema>;
 
 export type SetAdminProductActiveRequest = {
   isActive: boolean;

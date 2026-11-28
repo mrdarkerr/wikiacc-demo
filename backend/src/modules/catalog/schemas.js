@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { purchaseLinksSchema } from "./purchase-links.js";
 
 export const productTypeSchema = z.enum(["CUSTOM_FORM", "INSTANT_DELIVERY", "SHAREBOX", "SUPERIP_WALLET"]);
 export const fieldTypeSchema = z.enum(["TEXT", "EMAIL", "PHONE", "TEXTAREA", "SELECT"]);
@@ -32,6 +33,7 @@ const productInputSchema = z.object({
   shareboxCategoryId: z.string().uuid().nullable().optional(),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().default(0),
+  purchaseLinks: purchaseLinksSchema.default([]),
   features: z.array(productFeatureInputSchema).max(12).default([]),
   fields: z.array(productFieldInputSchema).default([]),
 });
@@ -44,6 +46,10 @@ export const createProductSchema = productInputSchema.refine(
 export const updateProductSchema = productInputSchema
   .partial()
   .extend({
+    // Creation defaults must not overwrite omitted fields in partial updates.
+    isActive: z.boolean().optional(),
+    sortOrder: z.number().int().optional(),
+    purchaseLinks: purchaseLinksSchema.optional(),
     features: z.array(productFeatureInputSchema).max(12).optional(),
     fields: z.array(productFieldInputSchema).optional(),
   });

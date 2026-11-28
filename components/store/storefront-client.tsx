@@ -18,6 +18,7 @@ import {
   WalletCards,
 } from "lucide-react";
 
+import { ProductPurchaseLinks } from "./product-purchase-links";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -542,6 +543,9 @@ export function StorefrontClient() {
                     </div>
                   </div>
                 </div>
+                {selectedProduct?.purchaseLinks?.length ? (
+                  <div className="mb-5"><ProductPurchaseLinks links={selectedProduct.purchaseLinks} /></div>
+                ) : null}
                 <OtpAuthForm
                   mode="checkout"
                   onAuthenticated={async () => {
@@ -657,6 +661,8 @@ export function StorefrontClient() {
                       </span>
                     </label>
                   </fieldset>
+
+                  <ProductPurchaseLinks links={selectedProduct.purchaseLinks} />
 
                   {hasInsufficientDeliveryStock ? (
                     <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
