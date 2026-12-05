@@ -53,11 +53,15 @@ ShareBox license cards show stacked Android and Windows download buttons in wall
 Set these **public, build-time** variables in the frontend `.env.production` (not `backend/.env`) to override the default download URLs:
 
 ```dotenv
-NEXT_PUBLIC_SHAREBOX_ANDROID_DOWNLOAD_URL=https://wikiacc.ir/dl/sharebox-android-v0.7.7-release.apk
-NEXT_PUBLIC_SHAREBOX_WINDOWS_DOWNLOAD_URL=https://wikiacc.ir/dl/ShareBox-0.2.4-x64-Setup.exe
+NEXT_PUBLIC_SHAREBOX_ANDROID_DOWNLOAD_URL=https://wikiacc.ir/dl/sharebox-android-v0.8.0-release.apk
+NEXT_PUBLIC_SHAREBOX_WINDOWS_DOWNLOAD_URL=https://wikiacc.ir/dl/ShareBox-0.2.5-x64-Setup.exe
 ```
 
 Unset or blank values use the URLs above. After changing them, rebuild the frontend with `npm run build` and restart it; a restart alone does not update Next.js public environment values. Use public HTTPS download URLs without credentials; these values are visible to customers. The download server must serve attachments (the provided default URLs do); browsers may ignore the `download` attribute for cross-origin URLs.
+
+The shared installers are hosted on WikiAcc at `/var/www/wikiacc-downloads/`; GimiAcc links to the same versioned files. Existing order cards use the current frontend links, so no order or license data rewrite is needed. Verify both frontend build-time overrides and the published JavaScript after updates; changing fallback URLs alone does not replace an explicit `.env.production` value.
+
+Android 0.8.0 uses a different signer from 0.7.x, so upgrading from 0.7.x requires uninstall/reinstall and loses local app data. Windows 0.2.5 is unsigned and may trigger SmartScreen.
 
 ## Verification commands
 
